@@ -69,7 +69,7 @@ Web は Next.js 単体で動く（エンジンは TypeScript 版 `lib/engine-cor
 ## 評価
 
 ```bash
-cd apps/web && npm run eval   # ルール・スケジュール重複・要約忠実性（30ケース）
+cd apps/web && npm run eval   # ルール・スケジュール重複・要約忠実性（31ケース）
 ```
 
 ## 注意

@@ -119,26 +119,67 @@ const MEAL_TIMES: Record<string, string> = { 朝食: "07:30", 昼食: "12:00", �
 function toMin(t: string) { const [h, m] = t.split(":").map(Number); return h * 60 + m; }
 function fmt(min: number) { return `${String(Math.floor(min / 60)).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`; }
 
+type ScheduleKind = "meal" | "med" | "rehab" | "test" | "meeting" | "care";
+
+type ScheduleItem = {
+  start: string;
+  end: string;
+  task: string;
+  owner: string;
+  fixed: boolean;
+  note: string;
+  kind: ScheduleKind;
+  priority: number;
+};
+
+export type ScheduleConflict = {
+  text: string;
+  items: [string, string][];
+  priority: string; // 優先すべき方（例: "与薬を優先"）。同等なら "要調整"
+};
+
+// 現場の優先順位（大きいほど優先）。食事・与薬は動かせず、可変ケアが最も動かせる。
+const KIND_PRIORITY: Record<ScheduleKind, number> = {
+  meal: 100,
+  med: 90,
+  test: 70,
+  rehab: 60,
+  meeting: 50,
+  care: 10,
+};
+
 export function buildSchedule(ctx: PatientContext) {
-  const items: { start: string; end: string; task: string; owner: string; fixed: boolean; note: string }[] = [];
-  const conflicts: { text: string; items: [string, string][] }[] = [];
+  const items: ScheduleItem[] = [];
+  const conflicts: ScheduleConflict[] = [];
 
   for (const o of ctx.orders) {
     for (const t of o.times) {
-      items.push({ start: t, end: fmt(toMin(t) + 15), task: `${o.name}（与薬）`, owner: "看護師", fixed: true, note: "" });
+      items.push({
+        start: t, end: fmt(toMin(t) + 15), task: `${o.name}（与薬）`, owner: "看護師", fixed: true, note: "",
+        kind: "med", priority: KIND_PRIORITY.med + (o.high_risk ? 10 : 0),
+      });
     }
   }
   for (const [name, t] of Object.entries(MEAL_TIMES)) {
-    items.push({ start: t, end: fmt(toMin(t) + 30), task: name, owner: "看護師", fixed: true, note: "" });
+    items.push({ start: t, end: fmt(toMin(t) + 30), task: name, owner: "看護師", fixed: true, note: "", kind: "meal", priority: KIND_PRIORITY.meal });
   }
   for (const slot of ctx.rehab.today_slots) {
-    items.push({ start: slot.time, end: fmt(toMin(slot.time) + slot.duration), task: `リハ（${slot.type}）`, owner: "PT", fixed: true, note: "" });
+    items.push({
+      start: slot.time, end: fmt(toMin(slot.time) + slot.duration), task: `リハ（${slot.type}）`, owner: "PT", fixed: true, note: "",
+      kind: "rehab", priority: KIND_PRIORITY.rehab,
+    });
   }
   for (const t of ctx.tests) {
-    items.push({ start: t.time, end: fmt(toMin(t.time) + t.duration), task: t.name, owner: "看護師", fixed: true, note: "" });
+    items.push({
+      start: t.time, end: fmt(toMin(t.time) + t.duration), task: t.name, owner: "看護師", fixed: true, note: "",
+      kind: "test", priority: KIND_PRIORITY.test,
+    });
   }
   for (const m of ctx.discharge.meetings) {
-    items.push({ start: m.time, end: fmt(toMin(m.time) + 60), task: m.name, owner: "看護師", fixed: true, note: "" });
+    items.push({
+      start: m.time, end: fmt(toMin(m.time) + 60), task: m.name, owner: "看護師", fixed: true, note: "",
+      kind: "meeting", priority: KIND_PRIORITY.meeting,
+    });
   }
 
   for (const [name, owner, dur] of [["バイタル測定", "看護師", 10], ["清潔ケア", "看護師", 20]] as const) {
@@ -146,21 +187,44 @@ export function buildSchedule(ctx: PatientContext) {
     for (let candidate = toMin("08:00"); candidate <= toMin("20:00"); candidate += 15) {
       const end = candidate + dur;
       const clash = items.some((i) => !(end <= toMin(i.start) || candidate >= toMin(i.end)));
-      if (!clash) { items.push({ start: fmt(candidate), end: fmt(end), task: name, owner, fixed: false, note: "" }); placed = true; break; }
+      if (!clash) {
+        items.push({ start: fmt(candidate), end: fmt(end), task: name, owner, fixed: false, note: "", kind: "care", priority: KIND_PRIORITY.care });
+        placed = true;
+        break;
+      }
     }
-    if (!placed) conflicts.push({ text: `${name} を配置できませんでした`, items: [] });
+    if (!placed) conflicts.push({ text: `${name} を配置できませんでした`, items: [], priority: "" });
   }
 
-  const fixed = items.filter((i) => i.fixed).sort((a, b) => toMin(a.start) - toMin(b.start));
-  for (let i = 0; i < fixed.length - 1; i++) {
-    const a = fixed[i], b = fixed[i + 1];
-    if (toMin(a.start) < toMin(b.start) && toMin(b.start) < toMin(a.end)) {
-      conflicts.push({ text: `${a.task}（${a.start}〜）と ${b.task}（${b.start}〜）が重複`, items: [[a.start, a.task], [b.start, b.task]] });
+  // 固定項目の「全ペア」で重複を検出（同時刻スタートも検出）。優先順位つき。
+  const fixed = items.filter((i) => i.fixed);
+  for (let i = 0; i < fixed.length; i++) {
+    for (let j = i + 1; j < fixed.length; j++) {
+      const a = fixed[i], b = fixed[j];
+      const aS = toMin(a.start), aE = toMin(a.end), bS = toMin(b.start), bE = toMin(b.end);
+      if (aS < bE && bS < aE) {
+        const priority =
+          a.priority === b.priority ? "要調整"
+          : a.priority > b.priority ? `${a.task}を優先`
+          : `${b.task}を優先`;
+        conflicts.push({
+          text: `${a.task}（${a.start}〜）と ${b.task}（${b.start}〜）が重複（${priority}）`,
+          items: [[a.start, a.task], [b.start, b.task]],
+          priority,
+        });
+      }
     }
   }
+
+  // 時刻順（同時刻は優先度順）に整列
+  conflicts.sort((x, y) => {
+    const tx = x.items.length ? toMin(x.items[0][0]) : 99 * 60 + 99;
+    const ty = y.items.length ? toMin(y.items[0][0]) : 99 * 60 + 99;
+    return tx - ty || x.text.localeCompare(y.text);
+  });
 
   return {
-    timeline: items.slice().sort((a, b) => toMin(a.start) - toMin(b.start) || a.task.localeCompare(b.task)),
+    timeline: items.slice().sort((a, b) => toMin(a.start) - toMin(b.start) || b.priority - a.priority || a.task.localeCompare(b.task)),
     conflicts,
   };
 }

@@ -50,6 +50,7 @@ class ScheduleItem:
     owner: str         # 看護師 / PT / 助手 ...
     note: str = ""
     fixed: bool = True  # 固定予定か可変ケアか
+    priority: int = 0   # 大きいほど優先（KIND_PRIORITY 参照）
     citations: list[Citation] = field(default_factory=list)
 
 
@@ -57,3 +58,4 @@ class ScheduleItem:
 class Conflict:
     text: str
     items: list[tuple[str, str]]  # (start, task)
+    priority: str = ""            # 優先すべき方（例: "与薬を優先"）。同等なら "要調整"

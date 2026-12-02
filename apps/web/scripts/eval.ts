@@ -97,10 +97,10 @@ function flagMetrics(c: Case) {
 // ============================================================================
 // Suite B: スケジュール重複検出
 // ============================================================================
-type SchedCase = { name: string; ctx: PatientContext; expectConflicts: number; expectText?: string };
+type SchedCase = { name: string; ctx: PatientContext; expectConflicts: number; expectText?: string; expectPriority?: string };
 
-const sched = (name: string, ctx: PatientContext, expectConflicts: number, expectText?: string): SchedCase => ({
-  name, ctx, expectConflicts, expectText,
+const sched = (name: string, ctx: PatientContext, expectConflicts: number, expectText?: string, expectPriority?: string): SchedCase => ({
+  name, ctx, expectConflicts, expectText, expectPriority,
 });
 
 const SCHEDULE: SchedCase[] = [
@@ -112,10 +112,14 @@ const SCHEDULE: SchedCase[] = [
   sched("リハと面談が重複",
     { ...clean(), rehab: { recorded_at: "2027-01-05 07:00", today_slots: [{ time: "13:00", type: "歩行訓練", duration: 30 }], today_done: false, missed_recent: false }, discharge: { target_date: "2027-02-01", home_visit: "done", meetings: [{ time: "13:10", name: "家族面談", recorded_at: "2027-01-04 11:00" }] } },
     1, "家族面談"),
-  // 2つの与薬（08:00–08:15 と 08:10–08:25）が重なる
+  // 2つの与薬（08:00–08:15 と 08:10–08:25）が重なる。優先度が同じ→「要調整」
   sched("与薬同士が重複",
     { ...clean(), orders: [ord("降圧薬", ["08:00"]), ord("利尿薬", ["08:10"])] },
-    1, "降圧薬"),
+    1, "降圧薬", "要調整"),
+  // 同時刻スタート（09:00 与薬 vs 09:00 検査）も検出し、与薬を優先と提示
+  sched("同時刻スタートの重複",
+    { ...clean(), orders: [ord("インスリン", ["09:00"], { route: "sc", high_risk: true })], tests: [{ time: "09:00", name: "採血", duration: 15, ordered_at: "2027-01-04 14:00" }] },
+    1, "採血", "を優先"),
   // 境界（接続）は重複とみなさない：与薬 09:00–09:15 → リハ 09:15
   sched("境界は重複でない",
     { ...clean(), orders: [ord("降圧薬", ["09:00"])], rehab: { recorded_at: "2027-01-05 07:00", today_slots: [{ time: "09:15", type: "歩行訓練", duration: 30 }], today_done: false, missed_recent: false } },
@@ -130,10 +134,11 @@ function scheduleMetrics(c: SchedCase) {
   const s = buildSchedule(c.ctx);
   const got = s.conflicts.length;
   const textOk = !c.expectText || s.conflicts.some((con) => con.text.includes(c.expectText!));
+  const priorityOk = !c.expectPriority || s.conflicts.some((con) => con.priority.includes(c.expectPriority!));
   const hasMeals = ["朝食", "昼食", "夕食"].every((m) => s.timeline.some((i) => i.task === m));
   const hasCare = s.timeline.some((i) => i.task === "バイタル測定") && s.timeline.some((i) => i.task === "清潔ケア");
-  const ok = got === c.expectConflicts && textOk && hasMeals && hasCare;
-  return { got, expect: c.expectConflicts, textOk, hasMeals, hasCare, ok, conflicts: s.conflicts.map((x) => x.text) };
+  const ok = got === c.expectConflicts && textOk && priorityOk && hasMeals && hasCare;
+  return { got, expect: c.expectConflicts, textOk, priorityOk, hasMeals, hasCare, ok, conflicts: s.conflicts.map((x) => x.text) };
 }
 
 // ============================================================================
@@ -196,7 +201,7 @@ async function main() {
     const m = scheduleMetrics(c);
     if (!m.ok) {
       bFails++;
-      console.log(`  ${c.name}\tNG conflicts=${m.got} (expect ${m.expect}) textOk=${m.textOk} meals=${m.hasMeals} care=${m.hasCare} ${m.conflicts.join(" | ")}`);
+      console.log(`  ${c.name}\tNG conflicts=${m.got} (expect ${m.expect}) textOk=${m.textOk} priorityOk=${m.priorityOk} meals=${m.hasMeals} care=${m.hasCare} ${m.conflicts.join(" | ")}`);
     }
   }
   totalCases += SCHEDULE.length; totalFails += bFails;

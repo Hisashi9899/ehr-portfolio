@@ -58,3 +58,51 @@ def test_all_patients_briefing_runs(cases):
         b = build_briefing(c)
         assert b["patient_id"] == c["patient"]["id"]
         assert b["summary"]
+
+
+def _sched_ctx(**kw):
+    ctx = {
+        "patient": {"id": "X", "name": "テスト", "age": 70, "sex": "F", "admit_reason": "", "days_since_admit": 10},
+        "orders": [],
+        "rehab": {"recorded_at": "", "today_slots": [], "today_done": False, "missed_recent": False},
+        "tests": [],
+        "discharge": {"target_date": "", "home_visit": "done", "meetings": []},
+    }
+    ctx.update(kw)
+    return ctx
+
+
+def test_schedule_detects_same_start_conflict():
+    # 同時刻スタート（09:00 与薬 vs 09:00 検査）も検出し、与薬を優先と提示
+    ctx = _sched_ctx(
+        orders=[{"name": "インスリン", "times": ["09:00"], "high_risk": True, "ordered_at": ""}],
+        tests=[{"time": "09:00", "name": "採血", "duration": 15, "ordered_at": ""}],
+    )
+    s = build_schedule(ctx)
+    assert len(s["conflicts"]) == 1
+    assert "採血" in s["conflicts"][0]["text"]
+    assert "を優先" in s["conflicts"][0]["priority"]
+
+
+def test_schedule_equal_priority_is_todo():
+    # 与薬同士（優先度が同じ）→ 優先は「要調整」
+    ctx = _sched_ctx(
+        orders=[
+            {"name": "降圧薬", "times": ["08:00"], "ordered_at": ""},
+            {"name": "利尿薬", "times": ["08:10"], "ordered_at": ""},
+        ],
+    )
+    s = build_schedule(ctx)
+    assert len(s["conflicts"]) == 1
+    assert s["conflicts"][0]["priority"] == "要調整"
+
+
+def test_schedule_adjacent_is_not_conflict():
+    # 境界（接続）は重複とみなさない：与薬 09:00–09:15 → リハ 09:15
+    ctx = _sched_ctx(
+        orders=[{"name": "降圧薬", "times": ["09:00"], "ordered_at": ""}],
+        rehab={"recorded_at": "", "today_slots": [{"time": "09:15", "type": "歩行訓練", "duration": 30}], "today_done": False, "missed_recent": False},
+    )
+    s = build_schedule(ctx)
+    assert len(s["conflicts"]) == 0
+
