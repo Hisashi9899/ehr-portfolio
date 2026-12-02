@@ -2,8 +2,24 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  color-scheme: light;
+}
+
 body {
-  background: #070b14;
-  color: #e8eff8;
-  font-family: ui-sans-serif, system-ui, "Yu Gothic UI", "Hiragino Kaku Gothic ProN", sans-serif;
+  background: #f4f6f9;
+  color: #0f172a;
+  font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Noto Sans JP", ui-sans-serif, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* 細めのスクロールバー（サイドバー用） */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(15, 23, 42, 0.2) transparent;
 }

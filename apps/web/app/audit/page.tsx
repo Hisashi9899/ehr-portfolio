@@ -9,36 +9,54 @@ export default async function AuditPage() {
   const role = getRole();
 
   return (
-    <main className="mx-auto max-w-3xl px-5 py-10">
-      <header className="mb-6">
-        <p className="text-xs uppercase tracking-[0.24em] text-accent">Audit Log</p>
-        <h1 className="mt-2 text-2xl font-bold">監査ログ</h1>
-        <p className="mt-2 text-sm text-muted">
-          {role === "管理者" ? "全操作を追記で記録しています。" : "管理者ロールで全操作を確認できます（デモでは全ロールに表示）。"}
+    <div>
+      <div className="mb-5">
+        <h1 className="text-xl font-bold text-ink">監査ログ</h1>
+        <p className="mt-1 text-sm text-muted">
+          {role === "管理者"
+            ? "全操作を追記型で記録しています。"
+            : "署名などの操作が追記型で記録されます（デモでは全ロールに表示）。"}
         </p>
-      </header>
+      </div>
 
       {logs.length === 0 ? (
-        <p className="text-sm text-muted">まだ操作が記録されていません。患者ページで「記録を署名する」を押すと追加されます。</p>
+        <div className="rounded-xl border border-line bg-surface p-10 text-center text-sm text-muted shadow-card">
+          まだ操作が記録されていません。患者カルテで「記録を確認して署名する」を押すと追加されます。
+        </div>
       ) : (
-        <ul className="divide-y divide-white/10 rounded-xl border border-white/10 bg-panel">
-          {logs.map((l) => (
-            <li key={l.id} className="flex items-center gap-3 px-4 py-3 text-sm">
-              <span className="w-40 shrink-0 tabular-nums text-muted">
-                {new Date(l.createdAt).toLocaleString("ja-JP")}
-              </span>
-              <span className="w-16 shrink-0 rounded bg-white/10 px-2 py-0.5 text-center text-[11px]">{l.role}</span>
-              <span className="font-bold">{l.action}</span>
-              {l.patientId && <span className="text-muted">{l.patientId}</span>}
-              <span className="ml-auto text-xs text-muted">{l.detail ?? ""}</span>
-            </li>
-          ))}
-        </ul>
+        <div className="overflow-hidden rounded-xl border border-line bg-surface shadow-card">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="border-b border-line bg-canvas text-left text-xs text-muted">
+                <th className="px-4 py-3 font-semibold">日時</th>
+                <th className="px-4 py-3 font-semibold">ロール</th>
+                <th className="px-4 py-3 font-semibold">操作</th>
+                <th className="px-4 py-3 font-semibold">患者</th>
+                <th className="px-4 py-3 font-semibold">詳細</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-line">
+              {logs.map((l) => (
+                <tr key={l.id}>
+                  <td className="tabular whitespace-nowrap px-4 py-3 text-muted">
+                    {new Date(l.createdAt).toLocaleString("ja-JP")}
+                  </td>
+                  <td className="px-4 py-3">
+                    <span className="rounded bg-canvas px-2 py-0.5 text-[11px] font-semibold text-muted">{l.role}</span>
+                  </td>
+                  <td className="px-4 py-3 font-semibold text-ink">{l.action}</td>
+                  <td className="tabular px-4 py-3 text-muted">{l.patientId ?? "—"}</td>
+                  <td className="tabular px-4 py-3 text-xs text-muted">{l.detail ?? ""}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
 
-      <p className="mt-6 text-xs text-muted">
-        <Link href="/" className="underline underline-offset-4">← 患者一覧へ</Link>
+      <p className="mt-4 text-xs text-muted">
+        <Link href="/" className="font-semibold text-brand-strong underline underline-offset-2">← 患者一覧へ</Link>
       </p>
-    </main>
+    </div>
   );
 }

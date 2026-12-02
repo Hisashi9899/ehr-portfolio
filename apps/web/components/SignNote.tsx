@@ -23,11 +23,19 @@ export default function SignNote({ patientId, role, content }: { patientId: stri
   return (
     <div className="mt-4">
       {done ? (
-        <p className="text-sm text-accent">署名済み（監査ログに記録しました）</p>
+        <p className="inline-flex items-center gap-2 rounded-lg bg-ok-soft px-3 py-2 text-sm font-semibold text-ok">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4">
+            <path d="M20 6 9 17l-5-5" />
+          </svg>
+          署名済み（監査ログに記録しました）
+        </p>
       ) : (
-        <button onClick={sign} disabled={busy}
-          className="rounded-md bg-accent px-4 py-2 text-sm font-bold text-black transition hover:brightness-110">
-          記録を署名する
+        <button
+          onClick={sign}
+          disabled={busy}
+          className="rounded-lg bg-brand px-4 py-2 text-sm font-bold text-white shadow-sm transition hover:bg-brand-strong disabled:opacity-50"
+        >
+          記録を確認して署名する
         </button>
       )}
     </div>
