@@ -1,0 +1,97 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Patient {
+  id             String      @id
+  name           String
+  age            Int
+  sex            String
+  admitReason    String
+  daysSinceAdmit Int
+  events         Event[]
+  vitals         Vital[]
+  orders         Order[]
+  mar            Mar[]
+}
+
+model Event {
+  id        String  @id @default(cuid())
+  patient   Patient @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  patientId String
+  source    String
+  time      String
+  author    String
+  text      String
+  category  String
+}
+
+model Vital {
+  id        String  @id @default(cuid())
+  patient   Patient @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  patientId String
+  time      String
+  hr        Int?
+  sbp       Int?
+  temp      Float?
+  spo2      Int?
+  pain      Int?
+}
+
+model Order {
+  id        String  @id @default(cuid())
+  patient   Patient @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  patientId String
+  name      String
+  dose      String?
+  times     String[]
+  highRisk  Boolean @default(false)
+  isNew     Boolean @default(false)
+  isChanged Boolean @default(false)
+  isStopped Boolean @default(false)
+}
+
+model Mar {
+  id        String  @id @default(cuid())
+  patient   Patient @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  patientId String
+  med       String
+  due       String
+  given     Boolean @default(false)
+  by        String?
+  time      String?
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  actor     String
+  role      String
+  action    String
+  patientId String?
+  detail    String?
+  createdAt DateTime @default(now())
+}
+
+model Note {
+  id         String        @id @default(cuid())
+  patientId  String
+  author     String
+  content    Json
+  signedAt   DateTime?
+  signedBy   String?
+  versions   NoteVersion[]
+  createdAt  DateTime      @default(now())
+}
+
+model NoteVersion {
+  id        String   @id @default(cuid())
+  note      Note     @relation(fields: [noteId], references: [id], onDelete: Cascade)
+  noteId    String
+  content   Json
+  createdAt DateTime @default(now())
+}
