@@ -42,8 +42,8 @@ export const PATIENTS: PatientContext[] = [
     patient: { id: "P002", name: "佐藤健（仮名）", age: 74, sex: "M", admit_reason: "脳梗塞（右片麻痺）", days_since_admit: 21 },
     today: "2027-01-05",
     vitals: [{ time: "06:30", hr: 88, sbp: 150, temp: 36.5, spo2: 96, pain: 0 }],
-    orders: [{ name: "インスリン", dose: "4単位", times: ["07:30"], route: "sc", new: false, changed: false, stopped: false, high_risk: true, ordered_at: "2027-01-02 08:00" }],
-    mar: [{ med: "インスリン 4単位", due: "07:30", given: false, by: "", time: "" }],
+    orders: [{ name: "インスリン", dose: "4単位", times: ["07:15"], route: "sc", new: false, changed: false, stopped: false, high_risk: true, ordered_at: "2027-01-02 08:00" }],
+    mar: [{ med: "インスリン 4単位", due: "07:15", given: false, by: "", time: "" }],
     events: [
       { source: "申し送り", time: "朝", author: "看護師", text: "朝食7割摂取。むせ込み1回。", category: "symptom" },
       { source: "リハパス", time: "昨日", author: "PT", text: "倦怠感ありリハ欠席。", category: "refusal" },
