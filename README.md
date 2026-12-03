@@ -7,7 +7,7 @@
 > 現場を見て、その施設の形に作るのが Neutron の伴走型オーダーメイドです。
 
 - リポジトリ: https://github.com/Hisashi9899/ehr-portfolio
-- デモ（公開）: https://rehab-ehr.vercel.app/
+- デモ（公開）: https://ehr-portfolio-neutron7.vercel.app/
 
 ## 構成
 
