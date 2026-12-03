@@ -6,6 +6,9 @@
 > これは「一例」です。全ての施設に最適な電子カルテは存在しない。
 > 現場を見て、その施設の形に作るのが Neutron の伴走型オーダーメイドです。
 
+- リポジトリ: https://github.com/Hisashi9899/ehr-portfolio
+- デモ（公開）: https://rehab-ehr.vercel.app/
+
 ## 構成
 
 ```
