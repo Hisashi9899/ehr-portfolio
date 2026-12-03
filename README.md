@@ -1,4 +1,4 @@
-# rehab-ehr — 回復期リハビリテーション病棟 デモ用電子カルテ
+# Rehab EHR — 回復期リハビリテーション病棟 デモ用電子カルテ
 
 看護師10年の現場経験とエンジニアリングで、**朝の情報収集エンジン**と**看護記録の自動化エンジン**を搭載した、
 回復期リハビリテーション病棟向け電子カルテの参照実装（合成データのみ）。
@@ -9,7 +9,7 @@
 ## 構成
 
 ```
-rehab-ehr/
+ehr-portfolio/
 ├── apps/
 │   ├── web/       # Next.js 14 + TypeScript + Prisma（UI / BFF / 認証 / CRUD）
 │   └── engine/    # FastAPI + Python（事実抽出 / ルール / スケジュール / 記録下書き）
@@ -41,7 +41,10 @@ npm run build && npm run start -- -p 3000
 # エンジン（Python・参照実装 / オフライン評価）
 cd apps/engine
 python3 -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt
+pip install -r requirements.txt          # 実行に必要な依存
+# テストも回す場合:
+pip install -r requirements-dev.txt      # 実行依存 + pytest
+pytest -q
 uvicorn app.main:app --reload --port 8000
 ```
 
